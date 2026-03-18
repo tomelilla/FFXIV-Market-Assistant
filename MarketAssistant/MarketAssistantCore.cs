@@ -33,6 +33,17 @@ namespace MarketAssistant
             if (ffxiv == null || !ffxiv.PluginStarted) return;
 
             viewModel = new PluginControlViewModel();
+            
+            // 【強效版號注入】
+            try {
+                var assembly = System.Reflection.Assembly.GetExecutingAssembly();
+                var path = assembly.Location;
+                if (string.IsNullOrEmpty(path)) path = new Uri(assembly.CodeBase).LocalPath;
+                if (!string.IsNullOrEmpty(path) && File.Exists(path)) {
+                    viewModel.BuildTimestamp = File.GetLastWriteTime(path).ToString("MM/dd HH:mm:ss");
+                }
+            } catch { viewModel.BuildTimestamp = "GetPathErr"; }
+
             var host = new ElementHost() { Dock = DockStyle.Fill, Child = new PluginControl() { DataContext = viewModel } };
             pluginScreenSpace.Controls.Add(host);
 
@@ -43,8 +54,6 @@ namespace MarketAssistant
 
             ffxiv.DataSubscription.NetworkReceived += onNetworkReceived;
             ActGlobals.oFormActMain.OnLogLineRead += OnLogLineRead;
-
-            viewModel.AddDebugLog(">>> 7.05 最終解決版已載入 (HQ Offset: 134)。");
         }
 
         private void onNetworkReceived(string connection, long epoch, byte[] msg)
@@ -62,7 +71,6 @@ namespace MarketAssistant
                 int entrySize = 144;      
                 int priceRelOffset = 32; 
                 int itemRelOffset = 44;
-                // 核心修復：開發筆記確認於 7.05 台服，HQ 位址於 +134
                 int hqRelOffset = 134;
 
                 uint currentItemID = BitConverter.ToUInt32(data, actHeaderOffset + itemRelOffset);
@@ -77,8 +85,6 @@ namespace MarketAssistant
                     if (i > 0 && entryItemID != currentItemID) break;
 
                     uint price = BitConverter.ToUInt32(data, baseIdx + priceRelOffset);
-                    
-                    // HQ 校驗邏輯
                     bool isHQ = (data[baseIdx + hqRelOffset] == 0x01);
 
                     if (price > 1 && price < 1500000000)
@@ -92,7 +98,6 @@ namespace MarketAssistant
                 {
                     if (currentItemID != lastItemID) accumulatedPrices = currentPacketPrices;
                     else {
-                        // 防止短時間內重複讀取相同封包
                         if (DateTime.Now - lastPacketTime > TimeSpan.FromMilliseconds(500))
                             accumulatedPrices.AddRange(currentPacketPrices);
                     }
@@ -100,7 +105,6 @@ namespace MarketAssistant
                     lastItemID = currentItemID;
                     lastPacketTime = DateTime.Now;
 
-                    // 數據去重
                     var finalData = accumulatedPrices.GroupBy(p => new { p.Price, p.IsHQ }).Select(g => g.First()).OrderBy(p => p.Price).ToList();
                     string itemName = GetItemName(currentItemID);
 

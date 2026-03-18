@@ -1,8 +1,14 @@
 # Build and Deploy script
 $ProjectDir = "g:\FF14-repo\FFXIV-Market-Assistant"
 $TargetDir = "G:\ACTv3\Plugins\MarketAssistant"
+$DllName = "MarketAssistant.dll"
 
-Write-Host ">>> Building MarketAssistant..." -ForegroundColor Cyan
+# Generate BuildInfo
+$NowText = Get-Date -Format "MM/dd HH:mm:ss"
+$VersionFileContent = "namespace MarketAssistant { public static class BuildInfo { public static string Timestamp = ""$NowText""; } }"
+$VersionFileContent | Out-File "$ProjectDir\MarketAssistant\BuildInfo.cs" -Encoding utf8
+
+Write-Host ">>> Building MarketAssistant (Build: $NowText)..." -ForegroundColor Cyan
 dotnet build "$ProjectDir\MarketAssistant\MarketAssistant.csproj" --configuration Debug
 
 if ($LASTEXITCODE -ne 0) {
@@ -11,11 +17,10 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host ">>> Deploying to $TargetDir..." -ForegroundColor Cyan
-if (!(Test-Path $TargetDir)) {
-    New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null
+try {
+    Copy-Item "$ProjectDir\MarketAssistant\bin\Debug\net48\$DllName" "$TargetDir\$DllName" -Force -ErrorAction Stop
+    Write-Host ">>> Deploy Finished!" -ForegroundColor Green
+} catch {
+    Write-Host "!!! Deploy Failed: File might be locked by ACT." -ForegroundColor Red
+    exit 1
 }
-
-Copy-Item "$ProjectDir\MarketAssistant\bin\Debug\net48\MarketAssistant.dll" $TargetDir -Force
-Copy-Item "$ProjectDir\MarketAssistant\bin\Debug\net48\MarketAssistant.pdb" $TargetDir -Force
-
-Write-Host ">>> Deploy Finished!" -ForegroundColor Green

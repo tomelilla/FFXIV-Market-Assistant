@@ -1,13 +1,11 @@
+using System;
 using System.Windows;
 using System.Windows.Input;
-using System;
 
 namespace MarketAssistant
 {
     public partial class OverlayWindow : Window
     {
-        private DateTime _lastDownTime;
-
         public OverlayWindow()
         {
             InitializeComponent();
@@ -15,24 +13,30 @@ namespace MarketAssistant
 
         private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            _lastDownTime = DateTime.Now;
-            if (e.LeftButton == MouseButtonState.Pressed)
-            {
-                DragMove();
-            }
+            // 只有點擊背景或非功能區才移動
+            if (e.ChangedButton == MouseButton.Left)
+                this.DragMove();
         }
 
         private void Window_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
-            // 如果點擊時間很短（不是在長按拖動），則觸發複製
-            TimeSpan duration = DateTime.Now - _lastDownTime;
-            if (duration.TotalMilliseconds < 200)
-            {
-                if (DataContext is PluginControlViewModel vm)
-                {
-                    vm.CopySuggestedPriceCommand.Execute(null);
-                }
-            }
+            // 釋放
+        }
+
+        // 點擊左側紅區
+        private void BtnAutoType_Click(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true; // 阻止視窗拖拽
+            var vm = DataContext as PluginControlViewModel;
+            vm?.AutoTypePriceCommand.Execute(null);
+        }
+
+        // 點擊右側白區
+        private void BtnCopy_Click(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true; // 阻止視窗拖拽
+            var vm = DataContext as PluginControlViewModel;
+            vm?.CopySuggestedPriceCommand.Execute(null);
         }
     }
 }

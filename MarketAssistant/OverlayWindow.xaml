@@ -7,9 +7,8 @@
         mc:Ignorable="d"
         Title="Market Overlay" Height="80" Width="200"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        Topmost="True" ShowInTaskbar="False" 
-        MouseLeftButtonDown="Window_MouseLeftButtonDown"
-        MouseLeftButtonUp="Window_MouseLeftButtonUp">
+        Topmost="True" ShowInTaskbar="False" Focusable="False" ShowActivated="False"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown">
     
     <Grid Visibility="{Binding OverlayShowStatus}">
         <Border CornerRadius="12" Padding="2">
@@ -18,24 +17,38 @@
             </Border.Effect>
             
             <Border CornerRadius="10" Background="#F2FFFFFF" BorderBrush="#FFD81B60" BorderThickness="1.5">
-                <Grid Cursor="Hand">
+                <!-- 整個 Grid 背景透明，設定預設游標 -->
+                <Grid Background="Transparent">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="60"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Background="#FFD81B60" CornerRadius="8,0,0,8" Width="40">
-                        <TextBlock Text="￥" Foreground="White" FontSize="24" FontWeight="Bold" 
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <!-- 左側自動送出區 (Border 模擬，不奪取焦點) -->
+                    <Border Background="#FFD81B60" CornerRadius="8,0,0,8" MouseLeftButtonDown="BtnAutoType_Click" Cursor="Hand">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="￥" Foreground="White" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="自動送出" Foreground="#FEE2E2" FontSize="8" HorizontalAlignment="Center" Margin="0,-2,0,0"/>
+                        </StackPanel>
                     </Border>
 
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0">
-                        <TextBlock Text="點擊複製建議價格" Foreground="#999" FontSize="10" FontWeight="Bold"/>
-                        <TextBlock Text="{Binding SuggestedPrice, StringFormat={}{0} Gil}" 
-                                   Foreground="#D81B60" FontSize="20" FontWeight="Bold"/>
-                    </StackPanel>
+                    <!-- 右側複製區 (透明層) -->
+                    <Border Grid.Column="1" Background="Transparent" MouseLeftButtonDown="BtnCopy_Click" Cursor="Hand">
+                        <StackPanel VerticalAlignment="Center" Margin="10,0">
+                            <TextBlock Text="點擊複製建議價格" Foreground="#999" FontSize="10" FontWeight="Bold"/>
+                            <TextBlock Text="{Binding SuggestedPrice, StringFormat={}{0} Gil}" Foreground="#D81B60" FontSize="20" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 右上角拖拽把手 (放置在複製區上方) -->
+                    <Border Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top" 
+                            Width="24" Height="24" Background="Transparent" Cursor="SizeAll" 
+                            Margin="0,2,2,0">
+                        <TextBlock Text="⠿" Foreground="#CCC" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
                 </Grid>
             </Border>
         </Border>
     </Grid>
 </Window>
+

@@ -12,7 +12,7 @@ namespace MarketAssistant
         public long Price { get; set; }
         public bool IsHQ { get; set; }
         public string DisplayPrice => Price.ToString("N0");
-        public string QualityMarker => IsHQ ? "⭐" : ""; // 使用星號標記 HQ
+        public string QualityMarker => IsHQ ? "⭐" : "";
         public Visibility HQVisibility => IsHQ ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -21,10 +21,14 @@ namespace MarketAssistant
 
     public class PluginControlViewModel : PropertyNotifier
     {
+        private string configPath = System.IO.Path.Combine(Advanced_Combat_Tracker.ActGlobals.oFormActMain.AppDataFolder.FullName, "Config", "MarketAssistant.config");
         public System.Windows.Threading.Dispatcher Dispatcher { get; }
 
         private string _currentItemName = "等待掃描行情...";
         public string CurrentItemName { get => _currentItemName; set { _currentItemName = value; OnPropertyChanged(); } }
+
+        private string _buildTimestamp = BuildInfo.Timestamp;
+        public string BuildTimestamp { get => _buildTimestamp; set { _buildTimestamp = value; OnPropertyChanged(); } }
 
         private ObservableCollection<MarketPriceInfo> _marketPrices = new ObservableCollection<MarketPriceInfo>();
         public ObservableCollection<MarketPriceInfo> MarketPrices { get => _marketPrices; set { _marketPrices = value; UpdateSuggestedPrice(); OnPropertyChanged(); } }
@@ -33,81 +37,193 @@ namespace MarketAssistant
         public string SuggestedPrice { get => _suggestedPrice; set { _suggestedPrice = value; OnPropertyChanged(); } }
 
         private int _undercutAmount = 1;
-        public int UndercutAmount { get => _undercutAmount; set { _undercutAmount = value; UpdateSuggestedPrice(); OnPropertyChanged(); } }
+        public int UndercutAmount { get => _undercutAmount; set { _undercutAmount = value; UpdateSuggestedPrice(); SaveSettings(); OnPropertyChanged(); } }
 
         private PricingStrategy _strategy = PricingStrategy.Exact;
-        public PricingStrategy Strategy { get => _strategy; set { _strategy = value; UpdateSuggestedPrice(); OnPropertyChanged(); } }
+        public PricingStrategy Strategy { get => _strategy; set { _strategy = value; UpdateSuggestedPrice(); SaveSettings(); OnPropertyChanged(); } }
 
         private QualityTarget _targetQuality = QualityTarget.All;
-        public QualityTarget TargetQuality { get => _targetQuality; set { _targetQuality = value; UpdateSuggestedPrice(); OnPropertyChanged(); } }
+        public QualityTarget TargetQuality { get => _targetQuality; set { _targetQuality = value; UpdateSuggestedPrice(); SaveSettings(); OnPropertyChanged(); } }
 
         private bool _isOverlayVisible = false;
         public bool IsOverlayVisible { get => _isOverlayVisible; set { _isOverlayVisible = value; OnPropertyChanged(); OnPropertyChanged(nameof(OverlayShowStatus)); } }
+
+        private bool _isFileLoggingEnabled = false;
+        public bool IsFileLoggingEnabled { get => _isFileLoggingEnabled; set { _isFileLoggingEnabled = value; SaveSettings(); OnPropertyChanged(); } }
+
+        private string _logDirectory = System.IO.Path.Combine(Advanced_Combat_Tracker.ActGlobals.oFormActMain.AppDataFolder.FullName, "Logs", "MarketAssistant");
+        public string LogDirectory { get => _logDirectory; set { _logDirectory = value; SaveSettings(); OnPropertyChanged(); } }
+
+        public ObservableCollection<string> DebugLogs { get; } = new ObservableCollection<string>();
+        public ICommand CopySuggestedPriceCommand { get; }
+        public ICommand AutoTypePriceCommand { get; }
+        public DelegateCommand ShowHelpCommand { get; }
+        public ICommand ClearLogsCommand { get; }
+        public ICommand CopyLogsCommand { get; }
+        public ICommand BrowseLogDirectoryCommand { get; }
+
+        public Array AllStrategies => Enum.GetValues(typeof(PricingStrategy));
+        public Array AllQualities => Enum.GetValues(typeof(QualityTarget));
+
+        public PluginControlViewModel()
+        {
+            Dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+            LoadSettings();
+
+            CopySuggestedPriceCommand = new DelegateCommand((_) => {
+                if (SuggestedPrice != "---") {
+                    string priceToCopy = SuggestedPrice.Replace(",", "").Trim();
+                    try { 
+                        Dispatcher.Invoke(() => System.Windows.Clipboard.SetText(priceToCopy)); 
+                        AddDebugLog($"已複製價格: {priceToCopy}"); 
+                    } catch (Exception ex) { AddDebugLog($"複製失敗: {ex.Message}"); }
+                }
+            });
+
+            AutoTypePriceCommand = new DelegateCommand((_) => {
+                if (SuggestedPrice != "---") {
+                    string priceToCopy = SuggestedPrice.Replace(",", "").Trim();
+                    try {
+                        System.Threading.Tasks.Task.Run(() => {
+                            System.Threading.Thread.Sleep(300);
+                            System.Windows.Forms.SendKeys.SendWait("^a");
+                            System.Threading.Thread.Sleep(50);
+                            System.Windows.Forms.SendKeys.SendWait("{BACKSPACE}");
+                            System.Threading.Thread.Sleep(50);
+                            System.Windows.Forms.SendKeys.SendWait(priceToCopy);
+                            System.Threading.Thread.Sleep(50);
+                            System.Windows.Forms.SendKeys.SendWait("{ENTER}");
+                        });
+                        AddDebugLog($"自動送出: {priceToCopy}");
+                    } catch (Exception ex) { AddDebugLog($"送出失敗: {ex.Message}"); }
+                }
+            });
+
+            ClearLogsCommand = new DelegateCommand(_ => {
+                DebugLogs.Clear();
+                AddDebugLog("日誌已清除");
+            });
+
+            CopyLogsCommand = new DelegateCommand(_ => {
+                if (DebugLogs.Count > 0) {
+                    string allLogs = string.Join(Environment.NewLine, DebugLogs);
+                    System.Windows.Clipboard.SetText(allLogs);
+                    AddDebugLog("已複製所有日誌到剪貼簿");
+                }
+            });
+
+            BrowseLogDirectoryCommand = new DelegateCommand(_ => {
+                using (var dialog = new System.Windows.Forms.FolderBrowserDialog()) {
+                    dialog.SelectedPath = LogDirectory;
+                    if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK) {
+                        LogDirectory = dialog.SelectedPath;
+                    }
+                }
+            });
+
+            ShowHelpCommand = new DelegateCommand(_ => ShowHelpDialog());
+        }
+
+        private bool isLoading = false;
+        private void SaveSettings()
+        {
+            if (isLoading) return;
+            try {
+                string dir = System.IO.Path.GetDirectoryName(configPath);
+                if (!System.IO.Directory.Exists(dir)) System.IO.Directory.CreateDirectory(dir);
+                string content = $"{UndercutAmount}|{(int)Strategy}|{(int)TargetQuality}|{IsFileLoggingEnabled}|{LogDirectory}";
+                System.IO.File.WriteAllText(configPath, content);
+            } catch { }
+        }
+
+        private void LoadSettings()
+        {
+            if (!System.IO.File.Exists(configPath)) return;
+            try {
+                isLoading = true;
+                string content = System.IO.File.ReadAllText(configPath);
+                string[] parts = content.Split('|');
+                if (parts.Length >= 3) {
+                    if (int.TryParse(parts[0], out int u)) UndercutAmount = u;
+                    if (int.TryParse(parts[1], out int s)) Strategy = (PricingStrategy)s;
+                    if (int.TryParse(parts[2], out int q)) TargetQuality = (QualityTarget)q;
+                }
+                if (parts.Length >= 5) {
+                    if (bool.TryParse(parts[3], out bool f)) IsFileLoggingEnabled = f;
+                    LogDirectory = parts[4];
+                }
+            } catch { }
+            finally { isLoading = false; }
+        }
+
+        public void ShowHelpDialog()
+        {
+            string helpText = "【市場價格助手 - 完整功能說明】\n\n" +
+                              "💡 基本使用指引：\n" +
+                              "• 功能觸發：打開雇員【調整價格】視窗，點擊【查看市場時價】。\n" +
+                              "• 快速複製：點擊 Overlay 或【點擊複製】按鈕即可完成。\n" +
+                              "• 智慧壓價：選取【僅限 HQ】可跳過 NQ，選取【千位取零】可秒殺對手。\n\n" +
+                              "1. 品質過濾 (Target Quality)：\n" +
+                              "   - 全部：不論 NQ/HQ，取全場最低價進行壓價。\n" +
+                              "   - 僅限 HQ：忽略所有 NQ 價格，只跟 HQ 競爭（成品推薦）。\n" +
+                              "   - 僅限 NQ：忽略 HQ，適用於低級材料市場。\n\n" +
+                              "2. 定價邏輯 (Pricing Strategy)：\n" +
+                              "   - 減價 (-X)：最低價減去您設定的 Gil 值。\n" +
+                              "   - 相同金額：與當前市場最低價完全一樣（減少惡性削價）。\n" +
+                              "   - 位數取零：將價格自動進位到 0，例如 14,999 -> 14,000，利用心理位數優勢。\n\n" +
+                              "3. 自動化與隱藏：\n" +
+                              "   - 懸浮窗 (Overlay) 會隨遊戲市場視窗自動顯示/隱藏。\n" +
+                              "   - 「自動送出」會嘗試模擬鍵盤輸入 Ctrl+A -> Backspace -> 價格 -> Enter。\n\n" +
+                              "4. 系統日誌：\n" +
+                              "   - 支援將操作紀錄自動儲存至檔案，方便事後追蹤行情變化。";
+
+            System.Windows.MessageBox.Show(helpText, "市場助手使用說明", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+        }
+
+
 
         private bool _forceShowOverlay = false;
         public bool ForceShowOverlay { get => _forceShowOverlay; set { _forceShowOverlay = value; OnPropertyChanged(); OnPropertyChanged(nameof(OverlayShowStatus)); } }
 
         public Visibility OverlayShowStatus => (IsOverlayVisible || ForceShowOverlay) ? Visibility.Visible : Visibility.Collapsed;
 
-        public ObservableCollection<string> DebugLogs { get; } = new ObservableCollection<string>();
-        public ICommand CopySuggestedPriceCommand { get; }
-        public DelegateCommand ShowHelpCommand { get; }
-
-        public PluginControlViewModel()
-        {
-            Dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
-            CopySuggestedPriceCommand = new DelegateCommand((_) => {
-                if (SuggestedPrice != "---") {
-                    string priceToCopy = SuggestedPrice.Replace(",", "").Trim();
-                    try { Dispatcher.Invoke(() => Clipboard.SetText(priceToCopy)); AddDebugLog($"已複製價格: {priceToCopy}"); } catch (Exception ex) { AddDebugLog($"複製失敗: {ex.Message}"); }
-                }
-            });
-            ShowHelpCommand = new DelegateCommand(_ => ShowHelpDialog());
-        }
-
-        private void ShowHelpDialog()
-        {
-            string helpText = "【市場價格助手 - 功能說明】\n\n" +
-                              "1. 品質過濾：\n" +
-                              "   - 全部：不論 NQ/HQ，取全場最低。\n" +
-                              "   - 僅限 HQ：忽略所有 NQ 價格，只跟 HQ 競爭。\n\n" +
-                              "2. 定價邏輯：\n" +
-                              "   - 減價：最低價減去 X Gil。\n" +
-                              "   - 相同：跟最低價完全一樣。\n" +
-                              "   - 取零：將價格自動進位/去位到 0 (\n" +
-                              "     例如 14,999 -> 14,000)。\n\n" +
-                              "3. 自動化功能：\n" +
-                              "   - 開啟雇員定價視窗後，懸浮窗會自動跳出，點擊即可複製。\n" +
-                              "   - 當關閉定價視窗後，懸浮窗會自動隱藏。";
-
-            System.Windows.MessageBox.Show(helpText, "使用功能說明", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
-        }
-
         public void AddDebugLog(string message)
         {
+            string timeStr = DateTime.Now.ToString("HH:mm:ss");
+            string logEntry = $"[{timeStr}] {message}";
+
             Dispatcher?.BeginInvoke(new Action(() => {
-                DebugLogs.Insert(0, $"[{DateTime.Now:HH:mm:ss}] {message}");
+                DebugLogs.Insert(0, logEntry);
                 if (DebugLogs.Count > 30) DebugLogs.RemoveAt(30);
             }));
+
+            if (IsFileLoggingEnabled)
+            {
+                System.Threading.Tasks.Task.Run(() => {
+                    try {
+                        if (!System.IO.Directory.Exists(LogDirectory)) System.IO.Directory.CreateDirectory(LogDirectory);
+                        string fileName = $"MarketAssistant_{DateTime.Now:yyyyMMdd}.log";
+                        string fullPath = System.IO.Path.Combine(LogDirectory, fileName);
+                        System.IO.File.AppendAllText(fullPath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}{Environment.NewLine}");
+                    } catch { }
+                });
+            }
         }
+
 
         public void UpdateSuggestedPrice()
         {
             if (MarketPrices != null && MarketPrices.Count > 0)
             {
-                // 根據品質需求過濾行情
                 var filteredPrices = MarketPrices.AsEnumerable();
-                if (TargetQuality == QualityTarget.HQOnly) 
-                    filteredPrices = filteredPrices.Where(p => p.IsHQ);
-                else if (TargetQuality == QualityTarget.NQOnly) 
-                    filteredPrices = filteredPrices.Where(p => !p.IsHQ);
+                if (TargetQuality == QualityTarget.HQOnly) filteredPrices = filteredPrices.Where(p => p.IsHQ);
+                else if (TargetQuality == QualityTarget.NQOnly) filteredPrices = filteredPrices.Where(p => !p.IsHQ);
 
                 var lowestEntry = filteredPrices.OrderBy(p => p.Price).FirstOrDefault();
                 if (lowestEntry != null)
                 {
                     long basePrice = lowestEntry.Price;
                     long finalPrice = basePrice;
-
                     switch (Strategy)
                     {
                         case PricingStrategy.Exact: finalPrice = basePrice - UndercutAmount; break;
@@ -116,21 +232,12 @@ namespace MarketAssistant
                         case PricingStrategy.Round100: finalPrice = (basePrice / 100) * 100; if (finalPrice >= basePrice) finalPrice -= 100; break;
                         case PricingStrategy.Round1000: finalPrice = (basePrice / 1000) * 1000; if (finalPrice >= basePrice) finalPrice -= 1000; break;
                     }
-
                     if (finalPrice < 1) finalPrice = 1;
                     SuggestedPrice = finalPrice.ToString("N0");
-                    IsOverlayVisible = true;
                 }
-                else
-                {
-                    SuggestedPrice = "---"; // 沒找到符合品質的價格
-                }
+                else SuggestedPrice = "---";
             }
-            else
-            {
-                SuggestedPrice = "---";
-                IsOverlayVisible = false;
-            }
+            else SuggestedPrice = "---";
         }
     }
 

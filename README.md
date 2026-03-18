@@ -2,7 +2,7 @@
 
 針對《最終幻想 14》台灣伺服器（2026 年 7.05 版本）優化的市場智慧助手插件。透過解析網路封包，幫助玩家以極高效率進行市場出貨壓價。
 
-[![Version](https://img.shields.io/badge/Version-1.0.0-blue.svg)](#)
+[![Version](https://img.shields.io/badge/Version-1.1.0-blue.svg)](#)
 [![Platform](https://img.shields.io/badge/Platform-ACT-orange.svg)](#)
 [![FFXIV](https://img.shields.io/badge/FFXIV-TW--7.05-red.svg)](#)
 
