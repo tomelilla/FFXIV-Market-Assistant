@@ -11,9 +11,9 @@ namespace MarketAssistant
     {
         public long Price { get; set; }
         public bool IsHQ { get; set; }
-        public string DisplayPrice => Price.ToString("N0");
-        public string QualityMarker => IsHQ ? "⭐" : "";
-        public Visibility HQVisibility => IsHQ ? Visibility.Visible : Visibility.Collapsed;
+        public string DisplayPrice => Price > 0 ? Price.ToString("N0") : "";
+        public string QualityMarker => (Price > 0 && IsHQ) ? "⭐" : "";
+        public Visibility HQVisibility => (Price > 0 && IsHQ) ? Visibility.Visible : Visibility.Collapsed;
     }
 
     public enum PricingStrategy { Exact, Match, Round10, Round100, Round1000 }
@@ -30,8 +30,19 @@ namespace MarketAssistant
         private string _buildTimestamp = BuildInfo.Timestamp;
         public string BuildTimestamp { get => _buildTimestamp; set { _buildTimestamp = value; OnPropertyChanged(); } }
 
-        private ObservableCollection<MarketPriceInfo> _marketPrices = new ObservableCollection<MarketPriceInfo>();
-        public ObservableCollection<MarketPriceInfo> MarketPrices { get => _marketPrices; set { _marketPrices = value; UpdateSuggestedPrice(); OnPropertyChanged(); } }
+        private ObservableCollection<MarketPriceInfo> _marketPrices = new ObservableCollection<MarketPriceInfo>(Enumerable.Range(0, 10).Select(_ => new MarketPriceInfo()));
+        public ObservableCollection<MarketPriceInfo> MarketPrices 
+        { 
+            get => _marketPrices; 
+            set 
+            { 
+                var list = value.ToList();
+                while (list.Count < 10) list.Add(new MarketPriceInfo());
+                _marketPrices = new ObservableCollection<MarketPriceInfo>(list);
+                UpdateSuggestedPrice(); 
+                OnPropertyChanged(); 
+            } 
+        }
 
         private string _suggestedPrice = "---";
         public string SuggestedPrice { get => _suggestedPrice; set { _suggestedPrice = value; OnPropertyChanged(); } }
@@ -213,9 +224,12 @@ namespace MarketAssistant
 
         public void UpdateSuggestedPrice()
         {
-            if (MarketPrices != null && MarketPrices.Count > 0)
+            if (MarketPrices != null)
             {
-                var filteredPrices = MarketPrices.AsEnumerable();
+                // 過濾掉價格為 0 的空行
+                var validPrices = MarketPrices.Where(p => p.Price > 0);
+                
+                var filteredPrices = validPrices;
                 if (TargetQuality == QualityTarget.HQOnly) filteredPrices = filteredPrices.Where(p => p.IsHQ);
                 else if (TargetQuality == QualityTarget.NQOnly) filteredPrices = filteredPrices.Where(p => !p.IsHQ);
 

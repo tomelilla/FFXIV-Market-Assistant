@@ -10,6 +10,7 @@
     <UserControl.Resources>
         <local:BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <local:EnumDescriptionConverter x:Key="EnumDesc"/>
+        <local:ComparisonConverter x:Key="Comparison"/>
     </UserControl.Resources>
     
     <Grid Background="#F8FAFC">
@@ -51,14 +52,15 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="🎯 品質:" FontSize="12" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                    <ComboBox Grid.Column="1" ItemsSource="{Binding AllQualities}" SelectedItem="{Binding TargetQuality}" Height="28">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Converter={StaticResource EnumDesc}}"/>
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                    <TextBlock Text="🎯 品質:" FontSize="12" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <RadioButton Content="全部" GroupName="QualityGroup" FontSize="11" Margin="0,0,10,0" VerticalAlignment="Center"
+                                     IsChecked="{Binding TargetQuality, Converter={StaticResource Comparison}, ConverterParameter={x:Static local:QualityTarget.All}}"/>
+                        <RadioButton Content="僅 HQ" GroupName="QualityGroup" FontSize="11" Margin="0,0,10,0" VerticalAlignment="Center"
+                                     IsChecked="{Binding TargetQuality, Converter={StaticResource Comparison}, ConverterParameter={x:Static local:QualityTarget.HQOnly}}"/>
+                        <RadioButton Content="僅 NQ" GroupName="QualityGroup" FontSize="11" VerticalAlignment="Center"
+                                     IsChecked="{Binding TargetQuality, Converter={StaticResource Comparison}, ConverterParameter={x:Static local:QualityTarget.NQOnly}}"/>
+                    </StackPanel>
                 </Grid>
 
                 <!-- 定價邏輯 (中間 25%) -->
@@ -114,18 +116,18 @@
 
         <ScrollViewer Grid.Row="3" Margin="10" VerticalScrollBarVisibility="Auto">
             <StackPanel>
-                <Expander Header="📊 即時行情清單" Foreground="#475569" FontSize="13" IsExpanded="True" Padding="0,5">
-                    <ListBox ItemsSource="{Binding MarketPrices}" Background="Transparent" BorderThickness="0" MaxHeight="250">
+                <Expander Header="📊 即時行情清單 (顯示前 10 筆)" Foreground="#475569" FontSize="13" IsExpanded="True" Padding="0,5">
+                    <ListBox ItemsSource="{Binding MarketPrices}" Background="Transparent" BorderThickness="0">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="#F1F5F9" BorderThickness="0,0,0,1" Padding="8,6">
-                                    <Grid>
+                                <Border BorderBrush="#F1F5F9" BorderThickness="0,0,0,1" Padding="8,4" Height="32">
+                                    <Grid VerticalAlignment="Center">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="150"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding DisplayPrice}" Foreground="#1E293B" FontSize="14" FontWeight="SemiBold"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding QualityMarker}" Foreground="#F59E0B" FontWeight="Bold" FontSize="16" HorizontalAlignment="Right" Margin="0,0,10,0"/>
+                                        <TextBlock Text="{Binding DisplayPrice}" Foreground="#1E293B" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding QualityMarker}" Foreground="#F59E0B" FontWeight="Bold" FontSize="14" HorizontalAlignment="Right" Margin="0,0,20,0" VerticalAlignment="Center"/>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
