@@ -34,15 +34,9 @@ namespace MarketAssistant
 
             viewModel = new PluginControlViewModel();
             
-            // 【強效版號注入】
-            try {
-                var assembly = System.Reflection.Assembly.GetExecutingAssembly();
-                var path = assembly.Location;
-                if (string.IsNullOrEmpty(path)) path = new Uri(assembly.CodeBase).LocalPath;
-                if (!string.IsNullOrEmpty(path) && File.Exists(path)) {
-                    viewModel.BuildTimestamp = File.GetLastWriteTime(path).ToString("MM/dd HH:mm:ss");
-                }
-            } catch { viewModel.BuildTimestamp = "GetPathErr"; }
+            // 使用編譯時注入的 BuildInfo.Timestamp
+            viewModel.BuildTimestamp = BuildInfo.Timestamp;
+
 
             var host = new ElementHost() { Dock = DockStyle.Fill, Child = new PluginControl() { DataContext = viewModel } };
             pluginScreenSpace.Controls.Add(host);

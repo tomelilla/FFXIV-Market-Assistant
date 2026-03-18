@@ -28,7 +28,7 @@
                 </StackPanel>
                 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button Command="{Binding ShowHelpCommand}" Content="( ? )" 
+                    <Button Command="{Binding ShowHelpCommand}" Content="❓" 
                             Background="Transparent" BorderThickness="0" Foreground="#CBD5E1" 
                             FontSize="12" Margin="0,0,10,0" Cursor="Hand" FontWeight="Bold"/>
                     <CheckBox IsChecked="{Binding ForceShowOverlay}" Content="調整位置" FontSize="11" Foreground="#CBD5E1" VerticalContentAlignment="Center"/>
