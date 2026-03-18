@@ -11,9 +11,12 @@ namespace MarketAssistant
     {
         public long Price { get; set; }
         public bool IsHQ { get; set; }
+        public string RetainerName { get; set; } = "";
+        
         public string DisplayPrice => Price > 0 ? Price.ToString("N0") : "";
         public string QualityMarker => (Price > 0 && IsHQ) ? "⭐" : "";
         public Visibility HQVisibility => (Price > 0 && IsHQ) ? Visibility.Visible : Visibility.Collapsed;
+        public string DisplayRetainer => (Price > 0 && !string.IsNullOrEmpty(RetainerName)) ? RetainerName : "";
     }
 
     public enum PricingStrategy { Exact, Match, Round10, Round100, Round1000 }

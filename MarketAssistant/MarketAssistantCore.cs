@@ -65,6 +65,7 @@ namespace MarketAssistant
                 int entrySize = 144;      
                 int priceRelOffset = 32; 
                 int itemRelOffset = 44;
+                int nameRelOffset = 64;   // Retainer name starts here
                 int hqRelOffset = 134;
 
                 uint currentItemID = BitConverter.ToUInt32(data, actHeaderOffset + itemRelOffset);
@@ -80,10 +81,16 @@ namespace MarketAssistant
 
                     uint price = BitConverter.ToUInt32(data, baseIdx + priceRelOffset);
                     bool isHQ = (data[baseIdx + hqRelOffset] == 0x01);
+                    
+                    // Parse Retainer Name
+                    string name = "";
+                    try {
+                        name = System.Text.Encoding.UTF8.GetString(data, baseIdx + nameRelOffset, 32).Split('\0')[0];
+                    } catch { }
 
                     if (price > 1 && price < 1500000000)
                     {
-                        currentPacketPrices.Add(new MarketPriceInfo { Price = price, IsHQ = isHQ });
+                        currentPacketPrices.Add(new MarketPriceInfo { Price = price, IsHQ = isHQ, RetainerName = name });
                     }
                     else if (i > 0) break;
                 }
@@ -99,7 +106,7 @@ namespace MarketAssistant
                     lastItemID = currentItemID;
                     lastPacketTime = DateTime.Now;
 
-                    var finalData = accumulatedPrices.GroupBy(p => new { p.Price, p.IsHQ }).Select(g => g.First()).OrderBy(p => p.Price).ToList();
+                    var finalData = accumulatedPrices.GroupBy(p => new { p.Price, p.IsHQ, p.RetainerName }).Select(g => g.First()).OrderBy(p => p.Price).ToList();
                     string itemName = GetItemName(currentItemID);
 
                     viewModel.Dispatcher.BeginInvoke(new Action(() => {

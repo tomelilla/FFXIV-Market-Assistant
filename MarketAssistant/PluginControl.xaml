@@ -123,11 +123,13 @@
                                 <Border BorderBrush="#F1F5F9" BorderThickness="0,0,0,1" Padding="8,4" Height="32">
                                     <Grid VerticalAlignment="Center">
                                         <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120"/>
                                             <ColumnDefinition Width="150"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding DisplayPrice}" Foreground="#1E293B" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding QualityMarker}" Foreground="#F59E0B" FontWeight="Bold" FontSize="14" HorizontalAlignment="Right" Margin="0,0,20,0" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding DisplayRetainer}" Foreground="#475569" FontSize="11" VerticalAlignment="Center" Margin="5,0,0,0"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding QualityMarker}" Foreground="#F59E0B" FontWeight="Bold" FontSize="14" HorizontalAlignment="Right" Margin="0,0,20,0" VerticalAlignment="Center"/>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
