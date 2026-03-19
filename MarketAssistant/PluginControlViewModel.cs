@@ -98,6 +98,8 @@ namespace MarketAssistant
                 if (SuggestedPrice != "---") {
                     string priceToCopy = SuggestedPrice.Replace(",", "").Trim();
                     try {
+                        // 先嘗試將價格寫入剪貼簿，若失敗則記錄
+                        try { Dispatcher.Invoke(() => System.Windows.Clipboard.SetText(priceToCopy)); } catch { /* ignore clipboard failure */ }
                         System.Threading.Tasks.Task.Run(() => {
                             System.Threading.Thread.Sleep(300);
                             System.Windows.Forms.SendKeys.SendWait("^a");
@@ -264,6 +266,6 @@ namespace MarketAssistant
         public DelegateCommand(Action<object> execute) => _execute = execute;
         public bool CanExecute(object parameter) => true;
         public void Execute(object parameter) => _execute(parameter);
-        public event EventHandler CanExecuteChanged;
+        public event EventHandler CanExecuteChanged { add { } remove { } }
     }
 }

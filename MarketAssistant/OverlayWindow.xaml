@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:MarketAssistant"
         mc:Ignorable="d"
-        Title="Market Overlay" Height="80" Width="200"
+        Title="Market Overlay" Height="80" Width="240"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" Focusable="False" ShowActivated="False"
         MouseLeftButtonDown="Window_MouseLeftButtonDown">
@@ -40,12 +40,17 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- 右上角拖拽把手 (放置在複製區上方) -->
-                    <Border Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top" 
-                            Width="24" Height="24" Background="Transparent" Cursor="SizeAll" 
-                            Margin="0,2,2,0">
-                        <TextBlock Text="⠿" Foreground="#CCC" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
+                    <!-- 右上角工具列 (拖拽與關閉) -->
+                    <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top" Orientation="Horizontal" Margin="0,2,2,0">
+                        <!-- 拖拽把手 -->
+                        <Border Width="24" Height="24" Background="Transparent" Cursor="SizeAll" ToolTip="拖拽移動">
+                            <TextBlock Text="⠿" Foreground="#CCC" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.5"/>
+                        </Border>
+                        <!-- 關閉按鈕 -->
+                        <Border Width="24" Height="24" Background="Transparent" Cursor="Hand" MouseLeftButtonDown="BtnClose_Click" ToolTip="手動關閉/隱藏">
+                            <TextBlock Text="✕" Foreground="#999" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </StackPanel>
                 </Grid>
             </Border>
         </Border>

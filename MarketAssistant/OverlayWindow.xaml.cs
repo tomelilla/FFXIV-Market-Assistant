@@ -38,5 +38,17 @@ namespace MarketAssistant
             var vm = DataContext as PluginControlViewModel;
             vm?.CopySuggestedPriceCommand.Execute(null);
         }
+
+        // 點擊右上角關閉
+        private void BtnClose_Click(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            var vm = DataContext as PluginControlViewModel;
+            if (vm != null)
+            {
+                vm.IsOverlayVisible = false;
+                vm.ForceShowOverlay = false;
+            }
+        }
     }
 }

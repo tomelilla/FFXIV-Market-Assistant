@@ -18,6 +18,7 @@ namespace MarketAssistant
         private uint lastItemID = 0;
         private DateTime lastPacketTime = DateTime.MinValue;
         private List<MarketPriceInfo> accumulatedPrices = new List<MarketPriceInfo>();
+        private bool isRetainerMode = false;
 
         public void InitPlugin(TabPage pluginScreenSpace, Label pluginStatusText)
         {
@@ -113,7 +114,7 @@ namespace MarketAssistant
                         viewModel.MarketPrices = new System.Collections.ObjectModel.ObservableCollection<MarketPriceInfo>(finalData);
                         viewModel.CurrentItemName = $"{itemName} ({finalData.Count} 筆行情)";
                         viewModel.UpdateSuggestedPrice();
-                        viewModel.IsOverlayVisible = true;
+                        if (isRetainerMode) viewModel.IsOverlayVisible = true;
                     }));
                 }
             }
@@ -131,7 +132,23 @@ namespace MarketAssistant
 
         private void OnLogLineRead(bool isImport, LogLineEventArgs logInfo)
         {
-            if (logInfo.logLine.Contains("市場出售物品") || logInfo.logLine.Contains("結束了市場"))
+            string line = logInfo.logLine;
+
+            // 進入僱員互動或是進入出售視窗則啟用模式
+            if (line.Contains("與") && line.Contains("開始了交涉") || line.Contains("市場出售物品"))
+            {
+                isRetainerMode = true;
+            }
+
+            // 離開僱員互動或是關閉市場視窗則解除模式
+            if (line.Contains("結束了對") && line.Contains("指示") || line.Contains("結束了市場") || 
+                line.Contains("離開了市場") || line.Contains("取消了呼喚僱員"))
+            {
+                isRetainerMode = false;
+            }
+
+            // 原有的清除邏輯：當進入出售視窗或是結束市場時，重置資料
+            if (line.Contains("市場出售物品") || line.Contains("結束了市場"))
             {
                 if (viewModel != null) {
                     viewModel.Dispatcher.BeginInvoke(new Action(() => {
