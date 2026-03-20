@@ -95,6 +95,10 @@ StyleCopReport.xml
 *.tmp_proj
 *_wpftmp.csproj
 *.log
+*.tmp
+scan_privacy.py
+market_hex.log
+docs/*.log
 *.tlog
 *.vspscc
 *.vssscc
