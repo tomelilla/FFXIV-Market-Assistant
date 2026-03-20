@@ -32,6 +32,7 @@
                     <Button Command="{Binding ShowHelpCommand}" Content="❓" 
                             Background="Transparent" BorderThickness="0" Foreground="#CBD5E1" 
                             FontSize="12" Margin="0,0,10,0" Cursor="Hand" FontWeight="Bold"/>
+                    <CheckBox IsChecked="{Binding AutoCopyOnUpdate}" Content="自動複製" FontSize="11" Foreground="#CBD5E1" VerticalContentAlignment="Center" Margin="0,0,10,0"/>
                     <CheckBox IsChecked="{Binding ForceShowOverlay}" Content="調整位置" FontSize="11" Foreground="#CBD5E1" VerticalContentAlignment="Center"/>
                 </StackPanel>
             </Grid>
@@ -55,11 +56,13 @@
                     <TextBlock Text="🎯 品質:" FontSize="12" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <RadioButton Content="全部" GroupName="QualityGroup" FontSize="11" Margin="0,0,10,0" VerticalAlignment="Center"
-                                     IsChecked="{Binding TargetQuality, Converter={StaticResource Comparison}, ConverterParameter={x:Static local:QualityTarget.All}}"/>
+                                      IsChecked="{Binding TargetQuality, Converter={StaticResource Comparison}, ConverterParameter={x:Static local:QualityTarget.All}}"/>
+                        <RadioButton Content="自動" GroupName="QualityGroup" FontSize="11" Margin="0,0,10,0" VerticalAlignment="Center"
+                                      IsChecked="{Binding TargetQuality, Converter={StaticResource Comparison}, ConverterParameter={x:Static local:QualityTarget.Auto}}"/>
                         <RadioButton Content="僅 HQ" GroupName="QualityGroup" FontSize="11" Margin="0,0,10,0" VerticalAlignment="Center"
-                                     IsChecked="{Binding TargetQuality, Converter={StaticResource Comparison}, ConverterParameter={x:Static local:QualityTarget.HQOnly}}"/>
+                                      IsChecked="{Binding TargetQuality, Converter={StaticResource Comparison}, ConverterParameter={x:Static local:QualityTarget.HQOnly}}"/>
                         <RadioButton Content="僅 NQ" GroupName="QualityGroup" FontSize="11" VerticalAlignment="Center"
-                                     IsChecked="{Binding TargetQuality, Converter={StaticResource Comparison}, ConverterParameter={x:Static local:QualityTarget.NQOnly}}"/>
+                                      IsChecked="{Binding TargetQuality, Converter={StaticResource Comparison}, ConverterParameter={x:Static local:QualityTarget.NQOnly}}"/>
                     </StackPanel>
                 </Grid>
 
@@ -108,8 +111,7 @@
                     <TextBlock Text="建議出價 (點擊上方可快速複製)" Foreground="#94A3B8" FontSize="11"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="15,0,0,0">
-                    <Button Command="{Binding AutoTypePriceCommand}" Content="⚡ 自動送出" Padding="20,6" Margin="0,0,0,8" Background="#3B82F6" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
-                    <Button Command="{Binding CopySuggestedPriceCommand}" Content="📋 僅點擊複製" Padding="20,6" Background="#94A3B8" Foreground="White" FontSize="12" BorderThickness="0" Cursor="Hand"/>
+                    <Button Command="{Binding CopySuggestedPriceCommand}" Content="📋 點擊複製建議價格" Padding="25,10" Background="#3B82F6" Foreground="White" FontSize="14" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
                 </StackPanel>
             </Grid>
         </Border>
@@ -123,13 +125,11 @@
                                 <Border BorderBrush="#F1F5F9" BorderThickness="0,0,0,1" Padding="8,4" Height="32">
                                     <Grid VerticalAlignment="Center">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="120"/>
                                             <ColumnDefinition Width="150"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding DisplayPrice}" Foreground="#1E293B" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding DisplayRetainer}" Foreground="#475569" FontSize="11" VerticalAlignment="Center" Margin="5,0,0,0"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding QualityMarker}" Foreground="#F59E0B" FontWeight="Bold" FontSize="14" HorizontalAlignment="Right" Margin="0,0,20,0" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding QualityMarker}" Foreground="#F59E0B" FontWeight="Bold" FontSize="14" HorizontalAlignment="Right" Margin="0,0,20,0" VerticalAlignment="Center"/>
                                     </Grid>
                                 </Border>
                             </DataTemplate>

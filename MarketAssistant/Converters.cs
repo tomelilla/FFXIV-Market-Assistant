@@ -40,6 +40,7 @@ namespace MarketAssistant
             {
                 switch (q) {
                     case QualityTarget.All: return "全部 (最低)";
+                    case QualityTarget.Auto: return "自動識別 🔍";
                     case QualityTarget.HQOnly: return "僅限 HQ ⭐";
                     case QualityTarget.NQOnly: return "僅限 NQ";
                 }

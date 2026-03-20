@@ -23,14 +23,6 @@ namespace MarketAssistant
             // 釋放
         }
 
-        // 點擊左側紅區
-        private void BtnAutoType_Click(object sender, MouseButtonEventArgs e)
-        {
-            e.Handled = true; // 阻止視窗拖拽
-            var vm = DataContext as PluginControlViewModel;
-            vm?.AutoTypePriceCommand.Execute(null);
-        }
-
         // 點擊右側白區
         private void BtnCopy_Click(object sender, MouseButtonEventArgs e)
         {

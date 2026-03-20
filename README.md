@@ -28,7 +28,7 @@
 - **Price Offset**: +32
 - **ItemID Offset**: +44
 - **HQ Flag Offset**: +134 (台服 7.05 特有)
-- 更多細節請見 [DEVELOPMENT_NOTES.md](.agents/DEVELOPMENT_NOTES.md)。
+- 更多細節請見 [DEVELOPMENT_NOTES.md](.agent/DEVELOPMENT_NOTES.md)。
 
 ## 🤝 貢獻者
 

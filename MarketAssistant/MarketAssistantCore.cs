@@ -135,7 +135,20 @@ namespace MarketAssistant
             string line = logInfo.logLine;
 
             // 進入僱員互動或是進入出售視窗則啟用模式
-            if (line.Contains("與") && line.Contains("開始了交涉") || line.Contains("市場出售物品"))
+            if (line.Contains("與") && line.Contains("開始了交涉"))
+            {
+                isRetainerMode = true;
+                // 解析僱員名稱：例如 "與 曉月 開始了交涉。" -> "曉月"
+                try {
+                    int start = line.IndexOf("與") + 1;
+                    int end = line.IndexOf("開始了交涉");
+                    if (start >= 0 && end > start) {
+                        string name = line.Substring(start, end - start).Trim();
+                        if (viewModel != null) viewModel.UserRetainerName = name;
+                    }
+                } catch { }
+            }
+            else if (line.Contains("市場出售物品"))
             {
                 isRetainerMode = true;
             }
