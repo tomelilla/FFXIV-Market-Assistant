@@ -25,6 +25,7 @@ namespace MarketAssistant
     {
         private string configPath = System.IO.Path.Combine(Advanced_Combat_Tracker.ActGlobals.oFormActMain.AppDataFolder.FullName, "Config", "MarketAssistant.config");
         public System.Windows.Threading.Dispatcher Dispatcher { get; }
+        private System.Windows.Threading.DispatcherTimer _copySuccessTimer;
 
         private string _currentItemName = "等待掃描行情...";
         public string CurrentItemName { get => _currentItemName; set { _currentItemName = value; OnPropertyChanged(); } }
@@ -77,7 +78,9 @@ namespace MarketAssistant
         public string UserRetainerName { get => _userRetainerName; set { _userRetainerName = value; OnPropertyChanged(); } }
 
         public ObservableCollection<string> DebugLogs { get; } = new ObservableCollection<string>();
+
         public ICommand CopySuggestedPriceCommand { get; }
+        public ICommand SetQualityCommand { get; }
         public DelegateCommand ShowHelpCommand { get; }
         public ICommand ClearLogsCommand { get; }
         public ICommand CopyLogsCommand { get; }
@@ -91,23 +94,44 @@ namespace MarketAssistant
             Dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
             LoadSettings();
 
+            // 初始化複製成功計時器
+            _copySuccessTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+            _copySuccessTimer.Tick += (s, e) => {
+                IsCopySuccessVisible = false;
+                _copySuccessTimer.Stop();
+            };
+
             CopySuggestedPriceCommand = new DelegateCommand((_) => {
                 if (SuggestedPrice != "---") {
                     string priceToCopy = SuggestedPrice.Replace(",", "").Trim();
                     try { 
-                        Dispatcher.Invoke(() => {
-                            System.Windows.Clipboard.SetText(priceToCopy);
-                            IsCopySuccessVisible = true;
-                            // 1.5 秒後隱藏提示
-                            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
-                            timer.Tick += (s, e) => {
-                                IsCopySuccessVisible = false;
-                                timer.Stop();
-                            };
-                            timer.Start();
-                        }); 
-                        AddDebugLog($"已複製價格: {priceToCopy}"); 
-                    } catch (Exception ex) { AddDebugLog($"複製失敗: {ex.Message}"); }
+                        // 重置狀態與計時器
+                        _copySuccessTimer?.Stop();
+
+                        // 使用非同步方式寫入剪貼簿，避免潛在的 COM 延遲阻塞 UI
+                        Dispatcher.BeginInvoke(new Action(() => {
+                            try {
+                                System.Windows.Clipboard.SetText(priceToCopy);
+                                IsCopySuccessVisible = true;
+                                _copySuccessTimer?.Start();
+                                AddDebugLog($"已複製價格: {priceToCopy}"); 
+                            } catch (Exception ex) {
+                                AddDebugLog($"剪貼簿訪問錯誤 (可能被鎖定): {ex.Message}");
+                            }
+                        }));
+                    } catch (Exception ex) { 
+                        AddDebugLog($"複製作業異常: {ex.Message}"); 
+                    }
+                }
+            });
+
+            SetQualityCommand = new DelegateCommand(param => {
+                if (param is QualityTarget quality) {
+                    TargetQuality = quality;
+                    AddDebugLog($"[Overlay] 切換品質目標至: {quality}");
+                } else if (param is string str && Enum.TryParse(str, out QualityTarget q)) {
+                    TargetQuality = q;
+                    AddDebugLog($"[Overlay] 切換品質目標至: {q}");
                 }
             });
 

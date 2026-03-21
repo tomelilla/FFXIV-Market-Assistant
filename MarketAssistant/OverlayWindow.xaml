@@ -12,6 +12,40 @@
     
     <Window.Resources>
         <local:BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <local:ComparisonConverter x:Key="Compare"/>
+        
+        <Style x:Key="ToggleButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#F1F5F9"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="9"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4" Padding="0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#E2E8F0"/>
+                    <Setter Property="Foreground" Value="#D81B60"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="QualityButtonStyle" TargetType="Button" BasedOn="{StaticResource ToggleButtonStyle}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding TargetQuality, Converter={StaticResource Compare}, ConverterParameter={x:Static local:QualityTarget.All}}" Value="True">
+                    <Setter Property="Background" Value="#D81B60"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </Window.Resources>
 
     <Grid Visibility="{Binding OverlayShowStatus}">
@@ -30,9 +64,51 @@
                     <!-- 全區複製區域 (透明層) -->
                     <Border Grid.Column="0" Background="Transparent" MouseLeftButtonDown="BtnCopy_Click" Cursor="Hand">
                         <Grid>
-                            <StackPanel VerticalAlignment="Center" Margin="15,0">
-                                <TextBlock Text="點擊複製建議價格" Foreground="#999" FontSize="10" FontWeight="Bold"/>
-                                <TextBlock Text="{Binding SuggestedPrice, StringFormat={}{0} Gil}" Foreground="#D81B60" FontSize="20" FontWeight="Bold"/>
+                            <StackPanel VerticalAlignment="Center" Margin="15,4">
+                                <TextBlock Text="點擊左側價格複製" Foreground="#999" FontSize="10" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding SuggestedPrice, StringFormat={}{0} Gil}" Foreground="#D81B60" FontSize="20" FontWeight="Bold" Margin="0,0,0,2"/>
+                                
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                    <Button Content="ALL" Command="{Binding SetQualityCommand}" CommandParameter="{x:Static local:QualityTarget.All}" 
+                                            Width="32" Height="18" Margin="0,0,4,0">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource ToggleButtonStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding TargetQuality, Converter={StaticResource Compare}, ConverterParameter={x:Static local:QualityTarget.All}}" Value="True">
+                                                        <Setter Property="Background" Value="#D81B60"/>
+                                                        <Setter Property="Foreground" Value="White"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                    <Button Content="NQ" Command="{Binding SetQualityCommand}" CommandParameter="{x:Static local:QualityTarget.NQOnly}"
+                                            Width="32" Height="18" Margin="0,0,4,0">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource ToggleButtonStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding TargetQuality, Converter={StaticResource Compare}, ConverterParameter={x:Static local:QualityTarget.NQOnly}}" Value="True">
+                                                        <Setter Property="Background" Value="#D81B60"/>
+                                                        <Setter Property="Foreground" Value="White"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                    <Button Content="HQ" Command="{Binding SetQualityCommand}" CommandParameter="{x:Static local:QualityTarget.HQOnly}"
+                                            Width="32" Height="18">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource ToggleButtonStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding TargetQuality, Converter={StaticResource Compare}, ConverterParameter={x:Static local:QualityTarget.HQOnly}}" Value="True">
+                                                        <Setter Property="Background" Value="#D81B60"/>
+                                                        <Setter Property="Foreground" Value="White"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </StackPanel>
                             </StackPanel>
                             
                             <!-- 複製成功提示 -->
